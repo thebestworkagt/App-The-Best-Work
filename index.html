@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="description" content="The Best Work - Sistema profissional de gestão de estúdio musical">
+<title>The Best Work • Studio Pro</title>
+
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- EmailJS -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+<!-- Firebase (Configuração REAL do seu projeto) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  
+  // SUAS CONFIGURAÇÕES DO FIREBASE (COPIADAS DA SUA TELA)
+  const firebaseConfig = {
+    apiKey: "AIzaSyCgv_9jwI_e03IRP8GqtppAL76j5TtW3xvs",
+    authDomain: "the-best-work-935df.firebaseapp.com",
+    projectId: "the-best-work-935df",
+    storageBucket: "the-best-work-935df.firebasestorage.app",
+    messagingSenderId: "31656409197",
+    appId: "1:31656409197:web:be4a347f0f73742c10a1e4",
+    measurementId: "G-07ESMZSDG"
+  };
+  
+  // Inicializar Firebase
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+  
+  // Exportar para uso global
+  window.firebaseAuth = auth;
+  window.firebaseProvider = provider;
+  window.firebaseSignInPopup = () => signInWithPopup(auth, provider);
+  window.firebaseSignOut = () => signOut(auth);
+  window.onAuthStateChanged = onAuthStateChanged;
+</script>
+
+<!-- Bibliotecas adicionais -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: radial-gradient(circle at 15% 30%, #0a0a0f, #000000);
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  body.light-mode {
+    background: radial-gradient(circle at 15% 30%, #f0f0f5, #e0e0e8);
+  }
+  body.light-mode .glass-modern,
+  body.light-mode .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+  }
+  body.light-mode .text-white, body.light-mode h1, body.light-mode h2, body.light-mode h3 { color: #1a1a2e !important; }
+  body.light-mode .text-gray-400, body.light-mode .text-gray-300 { color: #4a4a6a !important; }
+  
+  .glass-modern {
+    background: rgba(10, 10, 15, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.5rem;
+  }
+  .glass-card {
+    background: rgba(8, 8, 12, 0.8);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: all 0.25s ease;
+    border-radius: 1rem;
+  }
+  .glass-card:hover { border-color: rgba(37, 99, 235, 0.5); transform: translateY(-2px); }
+  .sidebar-item { transition: all 0.2s; border-radius: 1rem; cursor: pointer; }
+  .sidebar-active {
+    background: linear-gradient(95deg, rgba(37, 99, 235, 0.25), rgba(99, 102, 241, 0.15));
+    border-left: 3px solid #2563eb;
+    color: white !important;
+    font-weight: 500;
+  }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2d2d3a; border-radius: 10px; }
+  
+  .status-badge { font-size: 0.68rem; padding: 0.2rem 0.7rem; border-radius: 100px; font-weight: 600; }
+  .status-agendada { background: rgba(6, 182, 212, 0.2); color: #67e8f9; }
+  .status-progresso { background: rgba(234, 179, 8, 0.2); color: #fde047; }
+  .status-concluida { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+  
+  .beat-card { transition: all 0.2s; cursor: pointer; border-radius: 1rem; overflow: hidden; }
+  .beat-card:hover { transform: scale(102%); box-shadow: 0 10px 30px rgba(37,99,235,0.3); }
+  .beat-cover { width: 100%; height: 140px; object-fit: cover; }
+  
+  .price-stepper { display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.3); border-radius: 0.75rem; padding: 0.25rem; }
+  .price-stepper button { background: #2563eb; border: none; width: 32px; height: 32px; border-radius: 0.5rem; cursor: pointer; color: white; }
+  .price-stepper span { min-width: 80px; text-align: center; font-weight: bold; color: white; }
+  
+  .play-btn { background: #2563eb; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .play-btn:hover { transform: scale(1.1); background: #3b82f6; }
+  
+  .floating-btn { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 40; background: linear-gradient(135deg, #2563eb, #6366f1); box-shadow: 0 8px 20px rgba(37,99,235,0.4); transition: all 0.2s; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .floating-btn:hover { transform: scale(1.08); }
+  
+  input, select, textarea { background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.1); color: #ffffff !important; border-radius: 0.75rem; padding: 0.6rem 0.75rem; width: 100%; }
+  input:focus, select:focus { border-color: #2563eb; outline: none; }
+  .modal-overlay { background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(12px); position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; }
+  
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #1f2937; color: white; padding: 0.75rem 1.5rem; border-radius: 2rem; z-index: 200; animation: fadeInOut 3s ease; max-width: 90%; text-align: center; font-size: 14px; }
+  @keyframes fadeInOut { 0% { opacity: 0; transform: translateX(-50%) translateY(20px); } 15% { opacity: 1; transform: translateX(-50%) translateY(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
+  
+  .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .filter-bar select, .filter-bar input { width: auto; min-width: 120px; padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+  
+  .google-btn {
+    background: #fff;
+    color: #333;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: 10px;
+  }
+  .google-btn:hover { background: #f0f0f0; transform: scale(1.02); }
+  
+  @media (max-width: 768px) { 
+    body { padding: 0.5rem; gap: 0.5rem; } 
+    .w-72 { width: 70px; } 
+    .glass-modern.p-4 { padding: 0.5rem; } 
+    .flex.items-center.gap-3.mb-6 { justify-content: center; } 
+    .text-lg { display: none; } 
+    .gap-3.px-3.py-2 { justify-content: center; } 
+    .gap-3 span:not(.w-4) { display: none; } 
+    .toast { bottom: 70px; font-size: 12px; padding: 0.5rem 1rem; }
+    .filter-bar select, .filter-bar input { min-width: 100px; font-size: 0.7rem; }
+  }
+</style>
+</head>
+<body class="flex p-3 gap-3 h-screen">
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md">
+  <div class="w-full max-w-md p-1 rounded-3xl bg-gradient-to-r from-blue-500 to-indigo-600">
+    <div class="glass-modern p-8 rounded-3xl bg-[#0c0c12]">
+      <div class="flex justify-center mb-6">
+        <div class="h-16 w-16 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center">
+          <i class="fas fa-waveform text-2xl text-white"></i>
+        </div>
+      </div>
+      <h2 class="text-2xl font-bold text-white text-center">The Best Work</h2>
+      <p class="text-blue-300/70 text-center text-xs mb-4">plataforma profissional</p>
+      
+      <div class="flex gap-2 mb-4">
+        <button onclick="setLoginType('admin')" id="loginTypeAdmin" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Admin</button>
+        <button onclick="setLoginType('client')" id="loginTypeClient" class="flex-1 py-2 rounded-xl bg-gray-700 text-white text-sm font-semibold">Cliente</button>
+      </div>
+      
+      <!-- Admin Login -->
+      <div id="adminLoginFields" class="space-y-4">
+        <div><input type="email" id="loginEmail" placeholder="E-mail" class="w-full"></div>
+        <div class="relative"><input type="password" id="loginPass" placeholder="Senha" class="w-full pr-12"><button onclick="togglePassword('loginPass', 'eyeIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"><i id="eyeIcon" class="fas fa-eye"></i></button></div>
+        <div class="flex items-center gap-2"><input type="checkbox" id="rememberMe"><label class="text-gray-400 text-xs">Lembrar-me</label></div>
+        <a href="#" onclick="forgotPassword()" class="text-blue-400 text-xs text-center block">Esqueci minha senha?</a>
+        <button onclick="adminLogin()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl py-3 font-semibold text-white">Entrar como Admin</button>
+      </div>
+      
+      <!-- Client Login com Google REAL -->
+      <div id="clientLoginFields" class="space-y-4" style="display: none;">
+        <div class="google-btn" onclick="clientGoogleLoginReal()">
+          <i class="fab fa-google"></i>
+          <span>Entrar com Google (Real)</span>
+        </div>
+        <p class="text-gray-500 text-xs text-center mt-2">✅ Login REAL com conta Google. Você receberá notificações por email.</p>
+      </div>
+      
+      <p id="loginErrorMsg" class="text-red-400 text-xs text-center mt-3"></p>
+      <div class="mt-4 text-center"><p class="text-gray-500 text-[10px]">v5.0 - Sistema Profissional</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="flex gap-3 w-full h-full" style="display: none;">
+  <aside class="w-72 glass-modern flex flex-col shrink-0 p-4 h-full">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center"><i class="fas fa-waveform text-white"></i></div>
+      <div><h1 class="font-bold text-lg text-white">The Best<span class="text-blue-400">Work</span></h1><p class="text-[10px] text-gray-400" id="userRoleBadge">Admin</p></div>
+    </div>
+    <div class="flex flex-col items-center mb-4"><img id="userAvatar" class="h-16 w-16 rounded-full object-cover border-2 border-blue-500 cursor-pointer" onclick="openProfileModal()" alt="Avatar"><p id="userName" class="text-sm font-semibold text-white mt-1 cursor-pointer" onclick="openProfileModal()">Carregando...</p><p id="userEmailDisplay" class="text-[9px] text-gray-400"></p></div>
+    <nav class="flex flex-col gap-1 flex-1" id="navSidebar"></nav>
+    <div class="mt-auto pt-4 border-t border-white/10 space-y-1">
+      <button onclick="toggleDarkMode()" class="w-full text-left text-gray-400 hover:text-blue-400 text-sm py-1"><i class="fas fa-moon mr-2"></i><span class="hidden md:inline">Modo</span></button>
+      <button onclick="openAdminSettings()" id="adminSettingsBtn" class="w-full text-left text-gray-400 hover:text-blue-400 text-sm py-1 hidden"><i class="fas fa-cog mr-2"></i><span class="hidden md:inline">Configurações</span></button>
+      <button onclick="logout()" class="w-full text-left text-gray-400 hover:text-red-400 text-sm py-1"><i class="fas fa-sign-out-alt mr-2"></i><span class="hidden md:inline">Sair</span></button>
+    </div>
+  </aside>
+
+  <main class="flex-1 flex flex-col gap-3 overflow-hidden h-full relative">
+    <header class="glass-modern px-6 py-4 flex justify-between items-center shrink-0 flex-wrap gap-2">
+      <div><h2 class="text-xl font-semibold text-white" id="dynamicGreeting">🎧 Carregando...</h2><p class="text-gray-400 text-xs">Sistema com notificações por email</p></div>
+      <div class="flex items-center gap-2 bg-white/5 px-3 py-1 rounded-full"><i class="fas fa-envelope text-blue-400 text-xs"></i><span class="text-xs text-gray-300">Email Ativo</span><i class="fas fa-check-circle text-green-400 text-xs ml-1"></i></div>
+    </header>
+    <div class="flex-1 overflow-y-auto pr-1 space-y-3 pb-20" id="mainTabContainer"></div>
+  </main>
+</div>
+
+<button onclick="openNewSessionModal()" class="floating-btn hidden" id="fabButton"><i class="fas fa-plus text-xl text-white"></i></button>
+
+<!-- MODAIS (mesmos do código anterior - mantidos) -->
+<div id="clientScheduleModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[500px] rounded-2xl max-h-[85vh] overflow-y-auto"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-calendar-plus mr-2 text-blue-400"></i>Solicitar Sessão</h3><div class="space-y-2"><input type="text" id="clientSessionTitle" placeholder="Título do projeto *"><select id="clientSessionGenre"></select><select id="clientSessionUrgency"><option value="normal">🎵 Normal</option><option value="urgente">⚡ Urgente (+KZ 15k)</option><option value="express">🔥 Express (+KZ 35k)</option></select><input type="date" id="clientSessionDeadline"><textarea id="clientSessionNotes" placeholder="Observações (estilo, referências, BPM desejado...)" rows="3" class="resize-none"></textarea><div class="bg-blue-500/10 p-2 rounded-xl"><p><span class="text-blue-300">💰 Valor estimado:</span> <strong id="clientPricePreview">0 KZ</strong></p></div><div class="flex gap-2"><button onclick="clientRequestSession()" class="flex-1 bg-blue-600 py-2 rounded-xl">Solicitar</button><button onclick="closeModal('clientScheduleModal')" class="px-4 bg-gray-700/50 rounded-xl">Cancelar</button></div></div></div></div>
+
+<div id="profileModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[400px] rounded-2xl"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-user-edit mr-2 text-blue-400"></i>Meu Perfil</h3><div class="space-y-3"><div class="flex justify-center"><img id="profileAvatarPreview" class="h-20 w-20 rounded-full object-cover border-2 border-blue-500"><button onclick="document.getElementById('profileAvatarInput').click()" class="ml-2 text-blue-400"><i class="fas fa-camera"></i></button><input type="file" id="profileAvatarInput" accept="image/*" style="display:none" onchange="updateProfileAvatar(this)"></div><input type="text" id="profileName" placeholder="Nome completo"><div class="flex gap-2"><button onclick="saveProfile()" class="flex-1 bg-blue-600 py-2 rounded-xl">Salvar</button><button onclick="closeModal('profileModal')" class="px-4 bg-gray-700/50 rounded-xl">Cancelar</button></div></div></div></div>
+
+<div id="sessionModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[500px] rounded-2xl"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-sliders-h text-blue-400"></i>Nova Produção</h3><div class="space-y-2"><input type="text" id="sessionTitle" placeholder="Título"><input type="text" id="sessionArtist" placeholder="Artista"><select id="sessionGenre"></select><select id="sessionUrgency"><option value="normal">🎵 Normal</option><option value="urgente">⚡ Urgente (+KZ 15k)</option><option value="express">🔥 Express (+KZ 35k)</option></select><input type="date" id="sessionDeadline"><div class="bg-blue-500/10 p-2 rounded-xl"><p><span class="text-blue-300">💰 Valor:</span> <strong id="pricePreview">0 KZ</strong></p></div><div class="flex gap-2"><button onclick="createSession()" class="flex-1 bg-blue-600 py-2 rounded-xl">Criar</button><button onclick="closeModal('sessionModal')" class="px-4 bg-gray-700/50 rounded-xl">Cancelar</button></div></div></div></div>
+
+<div id="beatModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[500px] rounded-2xl max-h-[85vh] overflow-y-auto"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-drumstick-bite mr-2 text-purple-400"></i>Adicionar Beat</h3><div class="space-y-2"><input type="text" id="beatTitle" placeholder="Título"><select id="beatGenre"></select><div class="price-stepper"><button onclick="decrementPrice()">-</button><span id="beatPriceDisplay">3000 KZ</span><button onclick="incrementPrice()">+</button></div><input type="number" id="beatBpm" placeholder="BPM (ex: 140)"><input type="text" id="beatKey" placeholder="Tonalidade (ex: Cm, Am, F#)"><div><label class="text-gray-400 text-xs">Capa do Beat</label><input type="file" id="beatCover" accept="image/*"><div id="coverPreview" class="hidden mt-2"><img id="coverPreviewImg" class="h-16 w-16 rounded-lg object-cover"></div></div><div><label class="text-gray-400 text-xs">Áudio do Beat (MP3/WAV)</label><input type="file" id="beatAudio" accept="audio/*"></div><button onclick="uploadBeat()" class="w-full bg-purple-600 py-2 rounded-xl">Salvar Beat</button></div></div></div>
+
+<div id="contractModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[550px] rounded-2xl max-h-[80vh] overflow-y-auto"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-file-signature mr-2 text-cyan-400"></i>Contrato Digital</h3><div id="contractContent" class="bg-black/30 p-3 rounded-xl text-xs text-gray-300 mb-3 whitespace-pre-wrap font-mono"></div><div class="flex gap-2"><button onclick="signContract()" class="flex-1 bg-emerald-600 py-2 rounded-xl"><i class="fas fa-signature mr-2"></i>Assinar</button><button onclick="closeModal('contractModal')" class="px-4 bg-gray-700/50 rounded-xl">Fechar</button></div></div></div>
+
+<div id="adminSettingsModal" class="modal-overlay hidden"><div class="glass-modern p-5 w-[90%] max-w-[500px] rounded-2xl"><h3 class="font-bold text-xl mb-3 text-white"><i class="fas fa-cog mr-2 text-blue-400"></i>Configurações</h3><div class="space-y-3"><div><label class="text-gray-300 text-sm">Logo do App</label><input type="file" id="logoUpload" accept="image/*" onchange="updateLogoPreview(this)"><div class="mt-2"><img id="logoPreview" class="h-16 w-16 rounded-lg object-cover"></div></div><div><label class="text-gray-300 text-sm">Nome do Estúdio</label><input type="text" id="studioNameInput" placeholder="Nome" class="w-full"></div><div><label class="text-gray-300 text-sm">WhatsApp</label><input type="tel" id="whatsappNumber" placeholder="+244926261011" class="w-full"></div><div class="flex gap-2"><button onclick="saveSystemSettings()" class="flex-1 bg-blue-600 py-2 rounded-xl">Salvar</button><button onclick="closeModal('adminSettingsModal')" class="px-4 bg-gray-700/50 rounded-xl">Cancelar</button></div></div></div></div>
+
+<script>
+// ===================== CONFIGURAÇÕES GLOBAIS =====================
+let PRICE_CONFIG = { urgente: 15000, express: 35000 };
+let GENRE_PRICES = { "Trap": 25000, "Drill": 28000, "Amapiano": 22000, "Afro Trap": 26000, "R&B": 24000, "Lo-fi": 20000, "Funk": 23000, "House": 27000, "Afrobeat": 29000, "Reggaeton": 24000 };
+let ADMIN = { name: "Agostinho Agt", email: "agtbeatsxpalha@gmail.com", password: "Ag@stinh1", avatar: "https://ui-avatars.com/api/?background=2563eb&color=fff&name=Agostinho" };
+let sessions = [], nextId = 3, currentUser = null, currentUserType = null, beatsLibrary = [], revenueChart = null;
+let currentAudio = null, currentPlayingId = null;
+let STUDIO_CONFIG = { name: "The Best Work", logo: null, whatsapp: "+244926261011" };
+let currentFilter = { status: "all", date: "" };
+
+// Inicialização do EmailJS
+emailjs.init("NBb7dwQfU1964jWsX");
+loadFromLocalStorage();
+
+function loadFromLocalStorage() { 
+  let s = localStorage.getItem('tbw_sessions'); if(s) sessions = JSON.parse(s); 
+  let b = localStorage.getItem('tbw_beats'); if(b) beatsLibrary = JSON.parse(b); 
+  let g = localStorage.getItem('tbw_genrePrices'); if(g) GENRE_PRICES = JSON.parse(g); 
+  let p = localStorage.getItem('tbw_priceConfig'); if(p) PRICE_CONFIG = JSON.parse(p);
+  let config = localStorage.getItem('tbw_config'); if(config) STUDIO_CONFIG = JSON.parse(config);
+  if(sessions.length) nextId = Math.max(...sessions.map(s=>s.id)) + 1; 
+}
+
+function saveToLocalStorage() { 
+  localStorage.setItem('tbw_sessions', JSON.stringify(sessions)); 
+  localStorage.setItem('tbw_beats', JSON.stringify(beatsLibrary)); 
+  localStorage.setItem('tbw_genrePrices', JSON.stringify(GENRE_PRICES)); 
+  localStorage.setItem('tbw_priceConfig', JSON.stringify(PRICE_CONFIG));
+  localStorage.setItem('tbw_config', JSON.stringify(STUDIO_CONFIG));
+}
+
+// ===================== FUNÇÃO DE EMAIL REAL =====================
+async function sendEmail(to, subject, message) {
+  if(!to || to === '') { console.log("Sem email para enviar"); return false; }
+  try {
+    showToast("📧 Enviando email...", "info");
+    const templateParams = { to_email: to, to_name: to.split('@')[0], subject: subject, message: message, from_name: STUDIO_CONFIG.name || "The Best Work" };
+    const response = await emailjs.send("service_abuzg3s", "template_1i0knap", templateParams);
+    if(response.status === 200) { showToast(`✅ Email enviado para ${to}`, "success"); return true; }
+    else { showToast("⚠️ Erro ao enviar email", "error"); return false; }
+  } catch(error) { console.error("Erro email:", error); showToast("❌ Falha no envio do email", "error"); return false; }
+}
+
+function showToast(msg, type='success') { 
+  let toast = document.createElement('div'); toast.className = 'toast'; 
+  let icon = type==='success' ? 'fa-check-circle' : (type==='error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+  toast.innerHTML = `<i class="fas ${icon} mr-2"></i>${msg}`; 
+  document.body.appendChild(toast); 
+  setTimeout(()=>toast.remove(), 3500); 
+}
+
+function sendWhatsApp(phone, message) {
+  let numero = phone ? phone.replace(/\D/g, '') : STUDIO_CONFIG.whatsapp.replace(/\D/g, '');
+  if (!numero.startsWith('244')) numero = '244' + numero;
+  let url = `https://wa.me/${numero}?text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank');
+}
+
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+    Notification.requestPermission();
+  }
+}
+function sendPushNotification(title, body) { if (Notification.permission === 'granted') { new Notification(title, { body }); } }
+
+function validateEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+function validateFutureDate(date) { if(!date) return true; let today = new Date().toISOString().split('T')[0]; return date >= today; }
+function confirmAction(message, callback) { if(confirm(message + "\n\nTem certeza?")) callback(); }
+
+function getBasePriceByGenre(genre) { return GENRE_PRICES[genre] || 25000; }
+function getPriceByUrgency(urgency, genre) { let base = getBasePriceByGenre(genre); if(urgency === 'urgente') return base + PRICE_CONFIG.urgente; if(urgency === 'express') return base + PRICE_CONFIG.express; return base; }
+
+function playPauseBeat(beatId, audioUrl) {
+  if(currentAudio && currentPlayingId === beatId) { currentAudio.pause(); currentAudio = null; currentPlayingId = null; document.getElementById(`playIcon_${beatId}`).className = "fas fa-play"; return; }
+  if(currentAudio) { currentAudio.pause(); if(currentPlayingId) document.getElementById(`playIcon_${currentPlayingId}`).className = "fas fa-play"; }
+  if(audioUrl && audioUrl !== 'null') { currentAudio = new Audio(audioUrl); currentPlayingId = beatId; currentAudio.play().catch(e=>showToast("Erro ao tocar áudio", "error")); document.getElementById(`playIcon_${beatId}`).className = "fas fa-pause"; currentAudio.onended = () => { currentAudio = null; currentPlayingId = null; document.getElementById(`playIcon_${beatId}`).className = "fas fa-play"; }; }
+  else showToast("Preview não disponível", "error");
+}
+
+// ===================== LOGIN GOOGLE REAL =====================
+async function clientGoogleLoginReal() {
+  try {
+    showToast("🔄 Abrindo login do Google...", "info");
+    const result = await window.firebaseSignInPopup();
+    const user = result.user;
+    currentUser = { name: user.displayName || user.email.split('@')[0], email: user.email, avatar: user.photoURL || `https://ui-avatars.com/api/?background=22c55e&color=fff&name=${user.displayName || user.email.split('@')[0]}` };
+    currentUserType = 'client';
+    completeLogin();
+    await sendEmail(user.email, "🎵 Bem-vindo ao The Best Work", `Olá ${user.displayName || user.email.split('@')[0]},\n\nSeja bem-vindo ao sistema The Best Work Studio!\n\nVocê agora pode solicitar sessões, comprar beats e acompanhar suas produções.\n\nAtenciosamente,\nEquipe The Best Work`);
+    showToast(`✅ Bem-vindo, ${user.displayName || user.email.split('@')[0]}!`, "success");
+  } catch(error) { console.error("Erro Google:", error); document.getElementById("loginErrorMsg").innerText = "Erro no login com Google: " + error.message; }
+}
+
+function adminLogin() {
+  let email = document.getElementById("loginEmail").value.trim();
+  let pass = document.getElementById("loginPass").value;
+  if(email === ADMIN.email && pass === ADMIN.password) { currentUser = ADMIN; currentUserType = 'admin'; completeLogin(); }
+  else { document.getElementById("loginErrorMsg").innerText = "Credenciais inválidas"; }
+}
+
+function completeLogin() {
+  document.getElementById("loginOverlay").style.display = "none";
+  document.getElementById("mainApp").style.display = "flex";
+  document.getElementById("fabButton").style.display = currentUserType === 'admin' ? "flex" : "none";
+  document.getElementById("adminSettingsBtn").style.display = currentUserType === 'admin' ? "block" : "none";
+  document.getElementById("userName").innerText = currentUser.name;
+  document.getElementById("userEmailDisplay").innerText = currentUser.email;
+  document.getElementById("userRoleBadge").innerText = currentUserType === 'admin' ? 'Administrador' : 'Cliente';
+  document.getElementById("userAvatar").src = currentUser.avatar;
+  let hour = new Date().getHours();
+  let greet = hour < 12 ? "🌅 Bom dia" : (hour < 18 ? "☀️ Boa tarde" : "🌙 Boa noite");
+  document.getElementById("dynamicGreeting").innerHTML = `${greet}, <span class="text-blue-300">${currentUser.name.split(' ')[0]}</span> 🎧`;
+  requestNotificationPermission();
+  buildSidebar(); buildContent();
+}
+
+async function clientRequestSession() {
+  let title = document.getElementById("clientSessionTitle")?.value.trim();
+  let genre = document.getElementById("clientSessionGenre")?.value;
+  let urgency = document.getElementById("clientSessionUrgency")?.value;
+  let deadline = document.getElementById("clientSessionDeadline")?.value;
+  let notes = document.getElementById("clientSessionNotes")?.value;
+  if(!title) { showToast("Digite o título do projeto", "error"); return; }
+  if(!validateFutureDate(deadline)) { showToast("Prazo deve ser uma data futura!", "error"); return; }
+  let price = getPriceByUrgency(urgency, genre);
+  let session = { id: nextId++, title, artist: currentUser.name, genre, urgency, price, agendadoData: new Date().toISOString(), status: "Agendada", deadline, notes, kanbanStage: "todo" };
+  sessions.push(session);
+  saveToLocalStorage();
+  let emailBody = `🎵 NOVA SOLICITAÇÃO DE SESSÃO 🎵\n\nCliente: ${currentUser.name}\nEmail: ${currentUser.email}\nTítulo: ${title}\nGênero: ${genre}\nValor: KZ ${price.toLocaleString()}\nPrazo: ${deadline || 'a definir'}\nObservações: ${notes || 'Nenhuma'}`;
+  await sendEmail(ADMIN.email, `📅 Nova Sessão: ${title} - ${currentUser.name}`, emailBody);
+  showToast(`✅ Sessão "${title}" solicitada!`);
+  renderClientAgenda();
+  closeModal('clientScheduleModal');
+  document.getElementById("clientSessionTitle").value = "";
+}
+
+async function updateStatus(id, newStatus) { 
+  let s = sessions.find(s=>s.id===id); 
+  if(s) { 
+    s.status = newStatus; 
+    saveToLocalStorage(); 
+    renderAgenda(); updateStats(); 
+    if(currentUserType === 'client') renderClientAgenda();
+    let statusMsg = newStatus === 'Concluída' ? '✅ CONCLUÍDA' : (newStatus === 'Cancelada' ? '❌ CANCELADA' : `📝 ${newStatus}`);
+    await sendEmail(s.artist, `🎛️ Atualização da Sessão: ${s.title}`, `Olá ${s.artist},\n\nSua sessão "${s.title}" foi atualizada para: ${statusMsg}\n\nValor: KZ ${s.price.toLocaleString()}\n\nAtenciosamente,\nThe Best Work Studio`);
+    showToast(`Sessão ${s.title} ${newStatus === 'Concluída' ? 'concluída!' : 'atualizada'}`);
+    sendPushNotification(`Sessão ${s.title}`, `Status: ${statusMsg}`);
+  } 
+}
+
+function forgotPassword() {
+  let email = prompt("Digite seu email cadastrado:");
+  if(email === ADMIN.email) { let novaSenha = prompt("Digite sua nova senha:"); if(novaSenha) { ADMIN.password = novaSenha; saveToLocalStorage(); sendEmail(email, "🔐 Recuperação de senha", `Sua nova senha é: ${novaSenha}`); showToast("Email enviado!"); } }
+  else { showToast("Email não encontrado!", "error"); }
+}
+
+function saveSystemSettings() {
+  let newName = document.getElementById("studioNameInput")?.value;
+  let newWhatsapp = document.getElementById("whatsappNumber")?.value;
+  if(newName) STUDIO_CONFIG.name = newName;
+  if(newWhatsapp) STUDIO_CONFIG.whatsapp = newWhatsapp;
+  let logoFile = document.getElementById("logoUpload")?.files[0];
+  if(logoFile) { let reader = new FileReader(); reader.onload = e => { STUDIO_CONFIG.logo = e.target.result; saveToLocalStorage(); showToast("Logo atualizada!"); }; reader.readAsDataURL(logoFile); }
+  saveToLocalStorage();
+  showToast("Configurações salvas!");
+  closeModal('adminSettingsModal');
+}
+
+function updateLogoPreview(input) { if(input.files && input.files[0]) { let reader = new FileReader(); reader.onload = e => { document.getElementById("logoPreview").src = e.target.result; }; reader.readAsDataURL(input.files[0]); } }
+function openAdminSettings() { if(currentUserType === 'admin') { document.getElementById("studioNameInput").value = STUDIO_CONFIG.name; document.getElementById("whatsappNumber").value = STUDIO_CONFIG.whatsapp; openModal('adminSettingsModal'); } }
+
+function applyFilters() {
+  currentFilter.status = document.getElementById("filterStatus")?.value || "all";
+  currentFilter.date = document.getElementById("filterDate")?.value || "";
+  let filtered = sessions;
+  if (currentFilter.status !== 'all') filtered = filtered.filter(s => s.status === currentFilter.status);
+  if (currentFilter.date) filtered = filtered.filter(s => new Date(s.agendadoData).toISOString().split('T')[0] === currentFilter.date);
+  renderFilteredAgenda(filtered);
+}
+function renderFilteredAgenda(filtered) {
+  let container = document.getElementById("agendaDynamicList");
+  if(!container) return;
+  if(filtered.length===0) { container.innerHTML='<div class="text-center py-12 text-gray-400">Nenhuma sessão encontrada</div>'; return; }
+  container.innerHTML = filtered.map(s => `<div class="glass-card p-3 rounded-xl"><div class="flex justify-between items-start flex-wrap gap-2"><div><p class="font-bold text-white">${s.title}</p><p class="text-xs text-gray-400">${s.artist} • ${s.genre}</p><div class="flex gap-2 text-xs mt-1"><span>📅 Prazo: ${s.deadline || '—'}</span><span>💰 KZ ${s.price.toLocaleString()}</span></div></div><div class="flex gap-2 flex-wrap"><span class="status-badge ${s.status === 'Agendada' ? 'status-agendada' : (s.status === 'Em progresso' ? 'status-progresso' : 'status-concluida')}">${s.status}</span>${currentUserType === 'admin' ? (s.status === "Agendada" ? `<button onclick="setInProgress(${s.id})" class="text-xs bg-blue-600/50 hover:bg-blue-600 px-2 py-1 rounded">▶</button><button onclick="confirmAction('Cancelar esta sessão?',()=>updateStatus(${s.id},'Cancelada'))" class="text-xs bg-red-500/50 hover:bg-red-600 px-2 py-1 rounded">✖</button>` : (s.status === "Em progresso" ? `<button onclick="updateStatus(${s.id},'Concluída')" class="text-xs bg-emerald-600/50 hover:bg-emerald-600 px-2 py-1 rounded">✅</button><button onclick="confirmAction('Cancelar esta sessão?',()=>updateStatus(${s.id},'Cancelada'))" class="text-xs bg-red-500/50 hover:bg-red-600 px-2 py-1 rounded">✖</button>` : '')) : ''}</div></div></div>`).join('');
+}
+
+function searchClients() {
+  let term = document.getElementById("searchClient")?.value.toLowerCase();
+  let rows = document.querySelectorAll("#clientsTableBody tr");
+  rows.forEach(row => { let name = row.cells[0]?.innerText.toLowerCase(); if(name) row.style.display = name.includes(term) ? "" : "none"; });
+}
+
+async function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let revenue = sessions.filter(s=>s.status==="Concluída").reduce((s,sum)=>s+sum.price,0);
+  doc.setFontSize(16); doc.text(`${STUDIO_CONFIG.name} - Relatório`, 20, 20);
+  doc.setFontSize(10); doc.text(`Data: ${new Date().toLocaleDateString()}`, 20, 30);
+  doc.text(`Total Sessões: ${sessions.length}`, 20, 40);
+  doc.text(`Receita Total: KZ ${revenue.toLocaleString()}`, 20, 50);
+  doc.save(`relatorio_${STUDIO_CONFIG.name}_${new Date().toISOString().slice(0,10)}.pdf`);
+  showToast("PDF gerado!");
+}
+
+function renderClientAgenda() {
+  let container = document.getElementById("agendaDynamicList");
+  if(!container) return;
+  let clientSessions = sessions.filter(s => s.artist === currentUser.name);
+  if(clientSessions.length === 0) { container.innerHTML='<div class="text-center py-12 text-gray-400">Nenhuma sessão</div>'; return; }
+  container.innerHTML = clientSessions.map(s => `<div class="glass-card p-3 rounded-xl"><div class="flex justify-between items-start flex-wrap"><div><p class="font-bold text-white">${s.title}</p><p class="text-xs text-gray-400">${s.genre}</p><div class="flex gap-2 text-xs mt-1"><span>📅 Prazo: ${s.deadline || '—'}</span><span>💰 KZ ${s.price.toLocaleString()}</span></div></div><span class="status-badge ${s.status === 'Agendada' ? 'status-agendada' : (s.status === 'Em progresso' ? 'status-progresso' : 'status-concluida')}">${s.status}</span></div></div>`).join('');
+}
+
+function renderBeatsLibrary() {
+  let container = document.getElementById("beatsLibraryList");
+  if(!container) return;
+  if(beatsLibrary.length === 0) { container.innerHTML = '<div class="text-center py-12 text-gray-400">Nenhum beat cadastrado</div>'; return; }
+  container.innerHTML = beatsLibrary.map(b => `<div class="beat-card glass-card"><div class="relative">${b.coverUrl ? `<img src="${b.coverUrl}" class="beat-cover" alt="capa">` : `<div class="beat-cover bg-gradient-to-br from-blue-900 to-purple-900 flex items-center justify-center"><i class="fas fa-music text-4xl text-white/50"></i></div>`}</div><div class="p-3"><div class="flex justify-between items-start"><div><h4 class="font-bold text-white">${b.title}</h4><p class="text-xs text-gray-400">${b.genre}</p>${b.bpm ? `<p class="text-[10px] text-gray-500">🎵 ${b.bpm} BPM • ${b.key || ''}</p>` : ''}</div><p class="text-emerald-400 font-bold">KZ ${b.price.toLocaleString()}</p></div><div class="mt-2 flex gap-2"><button onclick="playPauseBeat(${b.id}, '${b.audioUrl || ''}')" class="play-btn"><i id="playIcon_${b.id}" class="fas fa-play text-white text-xs"></i></button><button onclick="sendWhatsApp('${STUDIO_CONFIG.whatsapp}', 'Olá! Gostaria de comprar o beat \"${b.title}\" por KZ ${b.price.toLocaleString()}')" class="flex-1 bg-emerald-600/50 hover:bg-emerald-600 py-2 rounded-lg text-xs transition"><i class="fab fa-whatsapp mr-1"></i> Comprar</button></div></div></div>`).join('');
+}
+
+function renderAgenda() { let filtered = sessions; if(currentFilter.status !== 'all') filtered = filtered.filter(s => s.status === currentFilter.status); if(currentFilter.date) filtered = filtered.filter(s => new Date(s.agendadoData).toISOString().split('T')[0] === currentFilter.date); renderFilteredAgenda(filtered); }
+function renderKanban() { let container = document.getElementById("kanbanContainer"); if(!container) return; let stages = { todo: "📝 A Fazer", progress: "⚙️ Em Progresso", mix: "🎛️ Mixagem", master: "🔊 Masterização", done: "✅ Concluído" }; let stageOrder = ["todo", "progress", "mix", "master", "done"]; let html = '<div class="grid grid-cols-2 md:grid-cols-5 gap-2">'; for(let stage of stageOrder) { let stageSessions = sessions.filter(s => s.kanbanStage === stage || (stage === 'todo' && !s.kanbanStage)); let nextStage = stageOrder[stageOrder.indexOf(stage)+1] || 'done'; html += `<div class="kanban-col"><h4 class="font-bold text-xs text-center text-white mb-2">${stages[stage]}</h4>`; if(stageSessions.length === 0) html += `<div class="text-center text-gray-500 text-[10px] py-2">— vazio —</div>`; stageSessions.forEach(s => { html += `<div class="kanban-card text-xs" onclick="showToast('${s.title} - ${s.artist}')"><div class="flex justify-between"><span class="text-white">${s.title}</span><span class="text-[9px] text-gray-400">${s.artist}</span></div><button onclick="event.stopPropagation();updateKanbanStage(${s.id},'${nextStage}')" class="text-[9px] bg-blue-600/50 hover:bg-blue-600 px-2 py-0.5 rounded mt-1 w-full">→ Mover</button></div>`; }); html += `</div>`; } html += '</div>'; container.innerHTML = html; }
+function updateKanbanStage(id, stage) { let s = sessions.find(s=>s.id===id); if(s) { s.kanbanStage = stage; saveToLocalStorage(); renderKanban(); showToast(`${s.title} movido para ${stage}`); } }
+function renderClients() { let tbody = document.getElementById("clientsTableBody"); if(!tbody) return; let clientMap = new Map(); sessions.forEach(s => { let d = clientMap.get(s.artist) || { sessions: 0, total: 0 }; if(s.status === "Concluída") { d.sessions++; d.total += s.price; } clientMap.set(s.artist, d); }); let html = ""; for(let [nome, data] of clientMap) html += `<tr class="border-b border-white/5"><td class="py-2 text-blue-200">${nome}</td><td class="py-2">${data.sessions}</td><td class="py-2 text-emerald-300">KZ ${data.total.toLocaleString()}</td></tr>`; tbody.innerHTML = html || '<tr><td colspan="3" class="py-6 text-center text-gray-400">Nenhum cliente registrado</div></tr>'; }
+function updateStats() { let total = sessions.length, completed = sessions.filter(s=>s.status==="Concluída"), revenue = completed.reduce((s,sum)=>s+sum.price,0); document.getElementById("statSessions") && (document.getElementById("statSessions").innerText = total); document.getElementById("statRevenue") && (document.getElementById("statRevenue").innerHTML = `KZ ${revenue.toLocaleString()}`); document.getElementById("financeGross") && (document.getElementById("financeGross").innerHTML = `KZ ${revenue.toLocaleString()}`); let tx = completed.slice(-5).reverse().map(s => `<li class="flex justify-between text-sm border-b border-white/5 pb-2"><span>${s.title}</span><span class="text-green-300">+KZ ${s.price.toLocaleString()}</span></li>`).join(''); document.getElementById("transactionsList") && (document.getElementById("transactionsList").innerHTML = tx || '<li class="text-gray-400">Nenhuma transação</li>'); let next = sessions.filter(s=>s.status==="Agendada")[0]; document.getElementById("nextSessionLabel") && (document.getElementById("nextSessionLabel").innerHTML = next ? next.title : "---"); if(revenueChart) revenueChart.destroy(); let ctx = document.getElementById('revenueChart')?.getContext('2d'); if(ctx) revenueChart = new Chart(ctx, { type:'bar', data:{ labels:['Jan','Fev','Mar','Abr','Mai','Jun'], datasets:[{ label:'Receita (KZ)', data:[120000,98000,145000,168000,revenue||50000,revenue||80000], backgroundColor:'#2563eb' }] }, options:{ responsive:true } }); }
+function setInProgress(id) { let s = sessions.find(s=>s.id===id); if(s && s.status==="Agendada") { s.status="Em progresso"; s.kanbanStage="progress"; saveToLocalStorage(); renderAgenda(); renderKanban(); updateStats(); sendEmail(s.artist, `🎧 Produção Iniciada: ${s.title}`, `Sua sessão "${s.title}" entrou em PRODUÇÃO!`); showToast(`Sessão ${s.title} iniciada!`); } }
+function createSession() { let title = document.getElementById("sessionTitle")?.value.trim(), artist = document.getElementById("sessionArtist")?.value.trim(), genre = document.getElementById("sessionGenre")?.value, urgency = document.getElementById("sessionUrgency")?.value, deadline = document.getElementById("sessionDeadline")?.value; if(!title || !artist) { showToast("Preencha título e artista", "error"); return; } let price = getPriceByUrgency(urgency, genre); sessions.push({ id: nextId++, title, artist, genre, urgency, price, agendadoData: new Date().toISOString(), status: "Agendada", deadline, kanbanStage: "todo" }); saveToLocalStorage(); showToast(`Sessão "${title}" criada!`); renderAgenda(); updateStats(); closeModal('sessionModal'); }
+function uploadBeat() { let title = document.getElementById("beatTitle")?.value.trim(), genre = document.getElementById("beatGenre")?.value, price = parseInt(document.getElementById("beatPrice").value), bpm = document.getElementById("beatBpm")?.value, key = document.getElementById("beatKey")?.value; let coverFile = document.getElementById("beatCover")?.files[0]; let audioFile = document.getElementById("beatAudio")?.files[0]; if(!title || !genre || !price) { showToast("Preencha título, gênero e preço!", "error"); return; } let beat = { id: Date.now(), title, genre, price, bpm, key, coverUrl: coverFile ? URL.createObjectURL(coverFile) : null, audioUrl: audioFile ? URL.createObjectURL(audioFile) : null }; beatsLibrary.push(beat); saveToLocalStorage(); showToast(`Beat "${title}" adicionado!`); renderBeatsLibrary(); closeModal('beatModal'); }
+let currentBeatPrice = 3000;
+function incrementPrice() { currentBeatPrice = Math.min(currentBeatPrice + 50, 100000); document.getElementById("beatPriceDisplay").innerText = currentBeatPrice + " KZ"; document.getElementById("beatPrice").value = currentBeatPrice; }
+function decrementPrice() { currentBeatPrice = Math.max(currentBeatPrice - 50, 3000); document.getElementById("beatPriceDisplay").innerText = currentBeatPrice + " KZ"; document.getElementById("beatPrice").value = currentBeatPrice; }
+function generateContract(s) { let content = `CONTRATO DE LICENÇA MUSICAL\n\n${'='.repeat(50)}\n\nPRODUTOR: ${ADMIN.name}\nARTISTA: ${s.artist}\nOBJETO: Beat "${s.title}"\nVALOR: KZ ${s.price.toLocaleString()}\nPRAZO: ${s.deadline || '30 dias'}\nDATA: ${new Date().toLocaleDateString()}`; document.getElementById("contractContent").innerHTML = content; openModal('contractModal'); }
+function signContract() { showToast("✅ Contrato assinado!"); closeModal('contractModal'); }
+function renderGenrePrices() { let container = document.getElementById("genrePricesList"); if(!container) return; container.innerHTML = Object.entries(GENRE_PRICES).map(([g,p]) => `<div class="flex justify-between items-center p-2 bg-black/30 rounded-lg"><span class="text-white text-sm">${g}</span><input type="number" id="price_${g}" value="${p}" class="w-24 text-sm" onchange="updateGenrePrice('${g}')"><button onclick="removeGenre('${g}')" class="text-red-400 text-sm"><i class="fas fa-trash"></i></button></div>`).join(''); }
+function updateGenrePrice(genre) { let newPrice = parseInt(document.getElementById(`price_${genre}`).value); if(newPrice) { GENRE_PRICES[genre] = newPrice; saveToLocalStorage(); showToast(`Preço do gênero ${genre} atualizado!`); updateGenreSelects(); } }
+function addGenrePrice() { let name = document.getElementById("newGenreName")?.value.trim(); let price = parseInt(document.getElementById("newGenrePrice")?.value); if(name && price && !GENRE_PRICES[name]) { GENRE_PRICES[name] = price; saveToLocalStorage(); renderGenrePrices(); updateGenreSelects(); showToast(`Gênero ${name} adicionado!`); } else showToast("Preencha nome e preço válidos", "error"); document.getElementById("newGenreName").value = ""; document.getElementById("newGenrePrice").value = ""; }
+function removeGenre(genre) { delete GENRE_PRICES[genre]; saveToLocalStorage(); renderGenrePrices(); updateGenreSelects(); showToast(`Gênero removido`); }
+function saveAdminConfig() { PRICE_CONFIG.urgente = parseInt(document.getElementById("adminUrgente").value) || 15000; PRICE_CONFIG.express = parseInt(document.getElementById("adminExpress").value) || 35000; saveToLocalStorage(); showToast("Configurações salvas!"); updatePricePreviews(); }
+function updateGenreSelects() { ['sessionGenre', 'clientSessionGenre', 'beatGenre'].forEach(id => { let sel = document.getElementById(id); if(sel) sel.innerHTML = Object.keys(GENRE_PRICES).map(g=>`<option value="${g}">${g}</option>`).join(''); }); }
+function updatePricePreviews() { let genre = document.getElementById("sessionGenre")?.value, urgency = document.getElementById("sessionUrgency")?.value; if(genre) document.getElementById("pricePreview") && (document.getElementById("pricePreview").innerHTML = `${getPriceByUrgency(urgency, genre).toLocaleString()} KZ`); let cGenre = document.getElementById("clientSessionGenre")?.value, cUrgency = document.getElementById("clientSessionUrgency")?.value; if(cGenre) document.getElementById("clientPricePreview") && (document.getElementById("clientPricePreview").innerHTML = `${getPriceByUrgency(cUrgency, cGenre).toLocaleString()} KZ`); }
+function setActiveTab(tabId, btn) { document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden')); let panel = document.getElementById(`panel-${tabId}`); if(panel) panel.classList.remove('hidden'); document.querySelectorAll('#navSidebar button').forEach(b=>b.classList.remove('sidebar-active')); if(btn) btn.classList.add('sidebar-active'); if(tabId === 'agenda' && currentUserType === 'client') renderClientAgenda(); if(tabId === 'agenda' && currentUserType === 'admin') renderAgenda(); if(tabId === 'beats') renderBeatsLibrary(); if(tabId === 'kanban') renderKanban(); if(tabId === 'clientes') renderClients(); if(tabId === 'dashboard') updateStats(); }
+function buildSidebar() { let nav = document.getElementById("navSidebar"); let items = currentUserType === 'admin' ? [{id:'dashboard',icon:'chart-line',name:'Dashboard'},{id:'agenda',icon:'calendar-week',name:'Agenda'},{id:'kanban',icon:'columns',name:'Kanban'},{id:'clientes',icon:'users',name:'Clientes'},{id:'beats',icon:'drumstick-bite',name:'Beats'},{id:'financeiro',icon:'coins',name:'Financeiro'},{id:'admin',icon:'cog',name:'Admin'}] : [{id:'dashboard',icon:'chart-line',name:'Dashboard'},{id:'agenda',icon:'calendar-week',name:'Sessões'},{id:'beats',icon:'drumstick-bite',name:'Loja'}]; nav.innerHTML = items.map(item => `<button onclick="setActiveTab('${item.id}', this)" class="sidebar-item flex items-center gap-3 px-3 py-2 text-gray-300 hover:bg-white/5 ${item.id === 'dashboard' ? 'sidebar-active' : ''}" id="nav-${item.id}"><i class="fas fa-${item.icon} w-4 text-blue-400"></i> <span class="text-sm">${item.name}</span></button>`).join(''); }
+function buildContent() { let container = document.getElementById("mainTabContainer"); if(currentUserType === 'admin') { container.innerHTML = `<div id="panel-dashboard" class="tab-panel"><div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4"><div class="glass-card p-3"><i class="fas fa-microphone-alt text-blue-400"></i><p class="text-gray-400 text-[10px] mt-1">Total Sessões</p><p class="text-xl font-bold text-white" id="statSessions">0</p></div><div class="glass-card p-3"><i class="fas fa-coins text-emerald-400"></i><p class="text-gray-400 text-[10px] mt-1">Receita Total</p><p class="text-xl font-bold text-white" id="statRevenue">KZ 0</p></div><div class="glass-card p-3"><i class="fas fa-calendar text-cyan-400"></i><p class="text-gray-400 text-[10px] mt-1">Próxima Sessão</p><p class="text-xs font-bold text-blue-300" id="nextSessionLabel">---</p></div></div><div class="glass-card p-4"><canvas id="revenueChart" height="180"></canvas></div><div class="glass-card p-4 mt-3 text-center"><button onclick="generatePDF()" class="bg-blue-600/50 hover:bg-blue-600 px-4 py-2 rounded-lg text-sm"><i class="fas fa-file-pdf mr-2"></i>Gerar Relatório PDF</button></div></div><div id="panel-agenda" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="far fa-calendar-alt mr-2 text-blue-400"></i>Agenda</h3><div class="filter-bar"><select id="filterStatus" onchange="applyFilters()"><option value="all">Todos</option><option value="Agendada">📅 Agendada</option><option value="Em progresso">⚙️ Em progresso</option><option value="Concluída">✅ Concluída</option></select><input type="date" id="filterDate" onchange="applyFilters()"><button onclick="applyFilters()" class="bg-blue-600 px-3 py-1 rounded text-sm">Filtrar</button></div><div id="agendaDynamicList" class="space-y-2 max-h-[65vh] overflow-y-auto"></div></div></div><div id="panel-kanban" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="fas fa-columns mr-2 text-purple-400"></i>Kanban</h3><div id="kanbanContainer" class="overflow-x-auto"></div></div></div><div id="panel-clientes" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="fas fa-users mr-2 text-cyan-400"></i>Clientes</h3><input type="text" id="searchClient" placeholder="🔍 Pesquisar..." class="w-full mb-3" onkeyup="searchClients()"><table class="w-full text-sm"><thead><tr class="text-gray-400 border-b"><th class="pb-2 text-left">Artista</th><th class="pb-2 text-left">Sessões</th><th class="pb-2 text-left">Total</th></tr></thead><tbody id="clientsTableBody"></tbody></table></div></div><div id="panel-beats" class="tab-panel hidden"><div class="glass-card p-4"><div class="flex justify-between mb-3"><h3 class="font-bold text-white"><i class="fas fa-drumstick-bite mr-2 text-purple-400"></i>Beats</h3><button onclick="openModal('beatModal')" class="bg-purple-600 px-3 py-1 rounded-lg text-xs"><i class="fas fa-plus"></i> Adicionar</button></div><div id="beatsLibraryList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto"></div></div></div><div id="panel-financeiro" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="fas fa-chart-pie mr-2 text-green-400"></i>Financeiro</h3><div class="flex justify-between mb-3"><span class="text-gray-300">Receita Total</span><span class="font-bold text-white" id="financeGross">KZ 0</span></div><ul id="transactionsList" class="space-y-2 text-sm"></ul></div></div><div id="panel-admin" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="fas fa-cog mr-2 text-blue-400"></i>Admin</h3><div class="space-y-3"><label class="text-gray-300 text-sm">⚡ Urgente: <input type="number" id="adminUrgente" value="15000" class="w-full mt-1"></label><label class="text-gray-300 text-sm">🔥 Express: <input type="number" id="adminExpress" value="35000" class="w-full mt-1"></label><button onclick="saveAdminConfig()" class="bg-blue-600 px-4 py-2 rounded-xl w-full text-sm">Salvar</button><hr><h4 class="font-bold text-sm">Gêneros</h4><div id="genrePricesList" class="space-y-2 max-h-60 overflow-y-auto"></div><div class="flex gap-2 mt-2"><input type="text" id="newGenreName" placeholder="Novo gênero" class="flex-1 text-sm"><input type="number" id="newGenrePrice" placeholder="Preço" class="w-24 text-sm"><button onclick="addGenrePrice()" class="bg-blue-600 px-3 py-2 rounded-xl text-sm"><i class="fas fa-plus"></i></button></div><hr><button onclick="exportBackup()" class="mt-2 bg-emerald-600/50 hover:bg-emerald-600 px-4 py-2 rounded-xl w-full text-sm"><i class="fas fa-download mr-2"></i>Exportar Backup</button><button onclick="importBackup()" class="mt-2 bg-amber-600/50 hover:bg-amber-600 px-4 py-2 rounded-xl w-full text-sm"><i class="fas fa-upload mr-2"></i>Importar Backup</button></div></div></div>`; renderGenrePrices(); document.getElementById("adminUrgente").value = PRICE_CONFIG.urgente; document.getElementById("adminExpress").value = PRICE_CONFIG.express; } else { container.innerHTML = `<div id="panel-dashboard" class="tab-panel"><div class="grid grid-cols-2 gap-3 mb-4"><div class="glass-card p-3"><i class="fas fa-microphone-alt text-blue-400"></i><p class="text-gray-400 text-[10px] mt-1">Minhas Sessões</p><p class="text-xl font-bold text-white" id="clientSessionsCount">0</p></div><div class="glass-card p-3"><i class="fas fa-coins text-emerald-400"></i><p class="text-gray-400 text-[10px] mt-1">Total Gasto</p><p class="text-xl font-bold text-white" id="clientTotalSpent">KZ 0</p></div></div><div class="glass-card p-4"><button onclick="openModal('clientScheduleModal')" class="w-full bg-blue-600 py-3 rounded-xl font-semibold"><i class="fas fa-calendar-plus mr-2"></i>Solicitar Sessão</button><p class="text-center text-xs text-gray-400 mt-3"><i class="fab fa-whatsapp mr-1"></i> WhatsApp: ${STUDIO_CONFIG.whatsapp}</p></div></div><div id="panel-agenda" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="far fa-calendar-alt mr-2 text-blue-400"></i>Minhas Sessões</h3><div id="agendaDynamicList" class="space-y-2 max-h-[65vh] overflow-y-auto"></div><button onclick="openModal('clientScheduleModal')" class="mt-3 w-full bg-blue-600/50 py-2 rounded-xl text-sm"><i class="fas fa-plus mr-1"></i> Nova</button></div></div><div id="panel-beats" class="tab-panel hidden"><div class="glass-card p-4"><h3 class="font-bold text-white mb-3"><i class="fas fa-store mr-2 text-purple-400"></i>Loja de Beats</h3><div id="beatsLibraryList" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto"></div></div></div>`; } setActiveTab('dashboard'); if(currentUserType === 'client') { let clientSessions = sessions.filter(s => s.artist === currentUser.name); document.getElementById("clientSessionsCount") && (document.getElementById("clientSessionsCount").innerText = clientSessions.length); let totalSpent = clientSessions.filter(s => s.status === "Concluída").reduce((s,sum)=>s+sum.price,0); document.getElementById("clientTotalSpent") && (document.getElementById("clientTotalSpent").innerHTML = `KZ ${totalSpent.toLocaleString()}`); renderClientAgenda(); } renderBeatsLibrary(); if(currentUserType === 'admin') { renderAgenda(); renderKanban(); renderClients(); updateStats(); } }
+function exportBackup() { let data = { sessions, beatsLibrary, GENRE_PRICES, PRICE_CONFIG, STUDIO_CONFIG }; let blob = new Blob([JSON.stringify(data)], {type:'application/json'}); let a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup_tbw_${new Date().toISOString().slice(0,19)}.json`; a.click(); showToast("Backup exportado!"); }
+function importBackup() { let input = document.createElement('input'); input.type = 'file'; input.accept = 'application/json'; input.onchange = e => { let file = e.target.files[0]; let reader = new FileReader(); reader.onload = ev => { let data = JSON.parse(ev.target.result); if(data.sessions) sessions = data.sessions; if(data.beatsLibrary) beatsLibrary = data.beatsLibrary; if(data.GENRE_PRICES) GENRE_PRICES = data.GENRE_PRICES; if(data.PRICE_CONFIG) PRICE_CONFIG = data.PRICE_CONFIG; if(data.STUDIO_CONFIG) STUDIO_CONFIG = data.STUDIO_CONFIG; if(sessions.length) nextId = Math.max(...sessions.map(s=>s.id), 0) + 1; saveToLocalStorage(); showToast("Backup restaurado!"); location.reload(); }; reader.readAsText(file); }; input.click(); }
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); updateGenreSelects(); updatePricePreviews(); if(id === 'beatModal') { currentBeatPrice = 3000; document.getElementById("beatPriceDisplay").innerText = "3000 KZ"; document.getElementById("beatPrice").value = 3000; } }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+function openProfileModal() { if(currentUserType === 'client') { document.getElementById("profileName").value = currentUser.name; document.getElementById("profileAvatarPreview").src = currentUser.avatar; openModal('profileModal'); } }
+function updateProfileAvatar(input) { if(input.files && input.files[0]) { let reader = new FileReader(); reader.onload = e => { currentUser.avatar = e.target.result; document.getElementById("userAvatar").src = currentUser.avatar; document.getElementById("profileAvatarPreview").src = currentUser.avatar; saveToLocalStorage(); showToast("Avatar atualizado!"); }; reader.readAsDataURL(input.files[0]); } }
+function saveProfile() { let newName = document.getElementById("profileName").value.trim(); if(newName) { currentUser.name = newName; document.getElementById("userName").innerText = currentUser.name; let hour = new Date().getHours(); let greet = hour < 12 ? "🌅 Bom dia" : (hour < 18 ? "☀️ Boa tarde" : "🌙 Boa noite"); document.getElementById("dynamicGreeting").innerHTML = `${greet}, <span class="text-blue-300">${currentUser.name.split(' ')[0]}</span> 🎧`; saveToLocalStorage(); showToast("Perfil atualizado!"); } closeModal('profileModal'); }
+function toggleDarkMode() { document.body.classList.toggle('light-mode'); localStorage.setItem('darkMode', document.body.classList.contains('light-mode') ? 'light' : 'dark'); if(revenueChart) updateStats(); }
+function setLoginType(type) { currentUserType = type; document.getElementById('loginTypeAdmin').className = `flex-1 py-2 rounded-xl text-sm font-semibold ${type==='admin' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300'}`; document.getElementById('loginTypeClient').className = `flex-1 py-2 rounded-xl text-sm font-semibold ${type==='client' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300'}`; document.getElementById('adminLoginFields').style.display = type === 'admin' ? 'block' : 'none'; document.getElementById('clientLoginFields').style.display = type === 'client' ? 'block' : 'none'; }
+function togglePassword(inputId, iconId) { let input = document.getElementById(inputId), icon = document.getElementById(iconId); if(input.type === "password") { input.type = "text"; icon.classList.remove("fa-eye"); icon.classList.add("fa-eye-slash"); } else { input.type = "password"; icon.classList.remove("fa-eye-slash"); icon.classList.add("fa-eye"); } }
+function logout() { if(currentAudio) currentAudio.pause(); currentAudio = null; document.getElementById("mainApp").style.display = "none"; document.getElementById("loginOverlay").style.display = "flex"; document.getElementById("fabButton").style.display = "none"; currentUser = null; if(window.firebaseSignOut) window.firebaseSignOut(); }
+
+// Event listeners
+document.getElementById("clientSessionGenre")?.addEventListener("change", updatePricePreviews);
+document.getElementById("clientSessionUrgency")?.addEventListener("change", updatePricePreviews);
+document.getElementById("sessionGenre")?.addEventListener("change", updatePricePreviews);
+document.getElementById("sessionUrgency")?.addEventListener("change", updatePricePreviews);
+document.getElementById("beatCover")?.addEventListener("change", function(e) { if(e.target.files[0]) { let preview = document.getElementById("coverPreview"); let img = document.getElementById("coverPreviewImg"); img.src = URL.createObjectURL(e.target.files[0]); preview.classList.remove("hidden"); } });
+
+// Expor funções
+window.adminLogin = adminLogin; window.clientGoogleLoginReal = clientGoogleLoginReal; window.setActiveTab = setActiveTab; window.logout = logout; window.togglePassword = togglePassword;
+window.createSession = createSession; window.updateStatus = updateStatus; window.setInProgress = setInProgress; window.updateKanbanStage = updateKanbanStage;
+window.generateContract = generateContract; window.signContract = signContract; window.uploadBeat = uploadBeat; window.playPauseBeat = playPauseBeat;
+window.incrementPrice = incrementPrice; window.decrementPrice = decrementPrice; window.clientRequestSession = clientRequestSession;
+window.openModal = openModal; window.closeModal = closeModal; window.openProfileModal = openProfileModal; window.updateProfileAvatar = updateProfileAvatar;
+window.saveProfile = saveProfile; window.toggleDarkMode = toggleDarkMode; window.setLoginType = setLoginType;
+window.saveAdminConfig = saveAdminConfig; window.addGenrePrice = addGenrePrice; window.removeGenre = removeGenre; window.updateGenrePrice = updateGenrePrice;
+window.exportBackup = exportBackup; window.importBackup = importBackup; window.applyFilters = applyFilters; window.searchClients = searchClients; window.generatePDF = generatePDF;
+window.forgotPassword = forgotPassword; window.sendWhatsApp = sendWhatsApp; window.openAdminSettings = openAdminSettings; window.saveSystemSettings = saveSystemSettings; window.updateLogoPreview = updateLogoPreview;
+
+// Inicialização
+let savedMode = localStorage.getItem('darkMode');
+if(savedMode === 'light') document.body.classList.add('light-mode');
+loadFromLocalStorage();
+let remembered = localStorage.getItem('tbw_remember');
+if(remembered) { let r = JSON.parse(remembered); document.getElementById("loginEmail").value = r.email; setLoginType(r.type); }
+if(sessions.length === 0) {
+  sessions.push({ id: 1, title: "Trap Night", artist: "KayBlack", genre: "Trap", urgency: "normal", price: 25000, agendadoData: new Date().toISOString(), status: "Agendada", deadline: "2026-05-20", kanbanStage: "todo" });
+  sessions.push({ id: 2, title: "Drill Heavy", artist: "M7", genre: "Drill", urgency: "urgente", price: 43000, agendadoData: new Date(Date.now()+86400000).toISOString(), status: "Agendada", deadline: "2026-05-18", kanbanStage: "todo" });
+  nextId = 3;
+  saveToLocalStorage();
+}
+</script>
+</body>
+</html>
